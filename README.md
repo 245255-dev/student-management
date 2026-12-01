@@ -1,2 +1,1 @@
-Project: Student Management
-
+Project: Student Management System
