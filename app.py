@@ -1,3 +1,5 @@
+from config import VALID_MODES
+from processing import process
 """Flask routes: thin handlers that delegate to the services layer."""
 from flask import Flask, jsonify, render_template, request
 
@@ -49,6 +51,11 @@ def delete_student(student_id: int):
         return error("student not found", 404)
     return jsonify({"message": "deleted"}), 200
 
-
+@app.route("/process", methods=["GET"])
+def run_process():
+    mode = request.args.get("mode", "")
+    if mode not in VALID_MODES:
+        return error(f"mode must be one of: {', '.join(VALID_MODES)}", 400)
+    return jsonify(process(mode)), 200
 if __name__ == "__main__":
     app.run(debug=True)

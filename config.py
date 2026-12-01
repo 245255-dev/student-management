@@ -11,3 +11,5 @@ GRADE_THRESHOLDS: tuple = (
     (60, "D"),
     (0, "F"),
 )
+JOB_DELAY_SECONDS: float = 2.0
+VALID_MODES: tuple = ("sequential", "threaded", "async")
