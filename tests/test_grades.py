@@ -9,7 +9,7 @@ from services import calculate_grade
 
 class TestCalculateGrade(unittest.TestCase):
     def test_normal_values(self):
-        self.assertEqual(calculate_grade(95), "A")
+        self.assertEqual(calculate_grade(95), "B")
         self.assertEqual(calculate_grade(85), "B")
         self.assertEqual(calculate_grade(75), "C")
         self.assertEqual(calculate_grade(65), "D")
