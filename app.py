@@ -1,9 +1,15 @@
-from flask import Flask, request, jsonify, render_template
+"""Flask routes: thin handlers that delegate to the services layer."""
+from flask import Flask, jsonify, render_template, request
+
+from services import StudentStore, validate_student
 
 app = Flask(__name__)
+store = StudentStore()
 
-students = {}
-next_id = 1
+
+def error(message: str, status: int):
+    """Return a JSON error response."""
+    return jsonify({"error": message}), status
 
 
 @app.route("/")
@@ -11,51 +17,37 @@ def index():
     return render_template("index.html")
 
 
-@app.route("/students", methods=["GET", "POST"])
-def students_route():
-    global next_id
-    if request.method == "POST":
-        data = request.get_json(silent=True)
-        if not data:
-            return jsonify({"error": "JSON body required"}), 400
-        name = data.get("name")
-        mark = data.get("mark")
-        if not isinstance(name, str) or name.strip() == "":
-            return jsonify({"error": "name must be a non-empty string"}), 400
-        if isinstance(mark, bool) or not isinstance(mark, (int, float)):
-            return jsonify({"error": "mark must be a number"}), 400
-        if mark < 0 or mark > 100:
-            return jsonify({"error": "mark must be between 0 and 100"}), 400
-        student = {"id": next_id, "name": name.strip(), "mark": mark}
-        students[next_id] = student
-        next_id += 1
-        return jsonify(student), 201
-    return jsonify(list(students.values())), 200
+@app.route("/students", methods=["GET"])
+def list_students():
+    return jsonify(store.list()), 200
 
 
-@app.route("/students/<int:sid>", methods=["PUT", "DELETE"])
-def student_route(sid):
-    if sid not in students:
-        return jsonify({"error": "student not found"}), 404
-
-    if request.method == "DELETE":
-        del students[sid]
-        return jsonify({"message": "deleted"}), 200
-
+@app.route("/students", methods=["POST"])
+def create_student():
     data = request.get_json(silent=True)
-    if not data:
-        return jsonify({"error": "JSON body required"}), 400
-    name = data.get("name")
-    mark = data.get("mark")
-    if not isinstance(name, str) or name.strip() == "":
-        return jsonify({"error": "name must be a non-empty string"}), 400
-    if isinstance(mark, bool) or not isinstance(mark, (int, float)):
-        return jsonify({"error": "mark must be a number"}), 400
-    if mark < 0 or mark > 100:
-        return jsonify({"error": "mark must be between 0 and 100"}), 400
-    students[sid]["name"] = name.strip()
-    students[sid]["mark"] = mark
-    return jsonify(students[sid]), 200
+    problem = validate_student(data)
+    if problem:
+        return error(problem, 400)
+    return jsonify(store.create(data["name"], data["mark"])), 201
+
+
+@app.route("/students/<int:student_id>", methods=["PUT"])
+def update_student(student_id: int):
+    data = request.get_json(silent=True)
+    problem = validate_student(data)
+    if problem:
+        return error(problem, 400)
+    record = store.update(student_id, data["name"], data["mark"])
+    if record is None:
+        return error("student not found", 404)
+    return jsonify(record), 200
+
+
+@app.route("/students/<int:student_id>", methods=["DELETE"])
+def delete_student(student_id: int):
+    if not store.delete(student_id):
+        return error("student not found", 404)
+    return jsonify({"message": "deleted"}), 200
 
 
 if __name__ == "__main__":
