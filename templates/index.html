@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Student Management</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 2rem auto; padding: 0 1rem; }
+    input, button { padding: 0.4rem; margin: 0.2rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: left; }
+    #message { color: #b00020; min-height: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>Student Management</h1>
+
+  <input type="hidden" id="student-id">
+  <input type="text" id="name" placeholder="Name">
+  <input type="number" id="mark" placeholder="Mark (0-100)" min="0" max="100">
+  <button id="save-btn" onclick="saveStudent()">Add</button>
+  <button id="cancel-btn" onclick="resetForm()" style="display:none;">Cancel</button>
+  <p id="message"></p>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Mark</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="student-rows"></tbody>
+  </table>
+
+  <script>
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function loadStudents() {
+      const response = await fetch("/students");
+      const students = await response.json();
+      const rows = document.getElementById("student-rows");
+      rows.innerHTML = "";
+
+      students.forEach(function (s) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>" + s.id + "</td>" +
+          "<td>" + escapeHtml(s.name) + "</td>" +
+          "<td>" + s.mark + "</td>" +
+          "<td></td>";
+
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.onclick = function () { startEdit(s); };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.onclick = function () { deleteStudent(s.id); };
+
+        tr.lastChild.appendChild(editBtn);
+        tr.lastChild.appendChild(deleteBtn);
+        rows.appendChild(tr);
+      });
+    }
+
+    async function saveStudent() {
+      const id = document.getElementById("student-id").value;
+      const payload = {
+        name: document.getElementById("name").value,
+        mark: parseFloat(document.getElementById("mark").value)
+      };
+
+      const url = id ? "/students/" + id : "/students";
+      const method = id ? "PUT" : "POST";
+
+      const response = await fetch(url, {
+        method: method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        document.getElementById("message").textContent = "";
+        resetForm();
+      } else {
+        document.getElementById("message").textContent = data.error || "Something went wrong";
+      }
+      loadStudents();
+    }
+
+    function startEdit(student) {
+      document.getElementById("student-id").value = student.id;
+      document.getElementById("name").value = student.name;
+      document.getElementById("mark").value = student.mark;
+      document.getElementById("save-btn").textContent = "Update";
+      document.getElementById("cancel-btn").style.display = "inline";
+    }
+
+    async function deleteStudent(id) {
+      await fetch("/students/" + id, { method: "DELETE" });
+      loadStudents();
+    }
+
+    function resetForm() {
+      document.getElementById("student-id").value = "";
+      document.getElementById("name").value = "";
+      document.getElementById("mark").value = "";
+      document.getElementById("save-btn").textContent = "Add";
+      document.getElementById("cancel-btn").style.display = "none";
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>
